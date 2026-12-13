@@ -42,7 +42,7 @@ main{flex:1;min-width:0;padding:28px 34px 120px;max-width:1100px}
 .mut{color:var(--mut)}.small{font-size:13px}
 .hero{background:var(--p);color:#fff;border:0}.hero .lbl,.hero .mut{color:rgba(255,255,255,.85)}
 .hero.warn{background:#d9894a}.hero.bad{background:#c4574f}
-.btn{border:0;background:var(--p);color:#fff;font-weight:700;padding:11px 18px;border-radius:12px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.btn{text-decoration:none;border:0;background:var(--p);color:#fff;font-weight:700;padding:11px 18px;border-radius:12px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 .btn:hover{filter:brightness(1.06)}.btn.ghost{background:var(--p2);color:var(--p)}.btn.line{background:none;border:1px solid var(--line);color:var(--ink)}
 .btn.sm{padding:7px 12px;font-size:14px;border-radius:10px}.btn.danger{background:#c4574f}
 .row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}.row:last-child{border-bottom:0}
@@ -124,10 +124,10 @@ table.tx{width:100%;border-collapse:collapse}table.tx td{padding:10px 6px;border
 <script>
 "use strict";
 const KEY='hookety_calm_budget_v1';
-const HOSTED=/^https?:$/.test(location.protocol);
+const HOSTED=true; /*HOSTED_WEB*/
 const CODE_HASH='e95bbae33e99f065ddf5e8be85131e661ee1afa94204643818069b2ef7081aaa';
-const SHOP_URL='https://www.etsy.com/shop/Hookety';
-let DEMO=false;
+const SHOP_URL='https://www.etsy.com/listing/4638755800';
+let DEMO=false, UNLOCKED=false, DEMO_EDITS=0; const DEMO_LIMIT=15;
 const VIEWS=[['today','☀️','Today'],['spending','🛒','Spending'],['bills','🧾','Bills & Calendar'],['savings','🌱','Savings'],['debt','🎯','Debt'],['log','📒','Transactions'],['year','📈','Yearly Review'],['settings','⚙️','Settings']];
 const TABS=[['today','☀️','Today'],['spending','🛒','Spend'],['bills','🧾','Bills'],['savings','🌱','Goals'],['more','☰','More']];
 const CURRENCIES=[['USD','US Dollar'],['EUR','Euro'],['GBP','British Pound'],['CAD','Canadian Dollar'],['AUD','Australian Dollar'],['NZD','New Zealand Dollar'],['PKR','Pakistani Rupee'],['INR','Indian Rupee'],['AED','UAE Dirham'],['SAR','Saudi Riyal'],['ZAR','South African Rand'],['SGD','Singapore Dollar'],['JPY','Japanese Yen'],['CHF','Swiss Franc'],['SEK','Swedish Krona'],['NOK','Norwegian Krone'],['DKK','Danish Krone'],['PLN','Polish Złoty'],['MXN','Mexican Peso'],['BRL','Brazilian Real'],['PHP','Philippine Peso'],['MYR','Malaysian Ringgit'],['NGN','Nigerian Naira'],['KES','Kenyan Shilling'],['TRY','Turkish Lira']];
@@ -212,7 +212,7 @@ function render(){document.documentElement.dataset.theme=S.profile.theme;documen
  <nav class="tabs noprint">${TABS.map(([id,ic,n])=>`<button class="${(v===id||(id==='more'&&['debt','log','year','settings','more'].includes(v)))?'on':''}" data-go="${id}"><span class="ic">${ic}</span>${n}</button>`).join('')}</nav>
  <button class="btn fab noprint" data-act="addTx">＋ Add spending</button></div>${UI.modal?modalHTML():''}`;
 }
-function banners(){let h='';if(DEMO)return `<div class="banner">👀 <span style="flex:1"><b>Free demo.</b> Try anything! Changes are not saved. Get the full planner (with your own access code) on Etsy.</span><a class="btn sm" href="${SHOP_URL}" target="_blank" rel="noopener">Get it on Etsy</a></div>`;
+function banners(){let h='';if(DEMO)return `<div class="banner">👀 <span style="flex:1"><b>Free demo</b> (${Math.max(0,DEMO_LIMIT-DEMO_EDITS)} of ${DEMO_LIMIT} changes left). Changes are not saved. Get the full planner (with your own access code) on Etsy.</span><a class="btn sm" href="${SHOP_URL}" target="_blank" rel="noopener">Get it on Etsy</a></div>`;
  if(!storageOK)h+=`<div class="banner">⚠️ <span style="flex:1">This browser is blocking saving (private mode?). Changes won't be kept after you close it. Open the planner in a normal window, or use <b>Settings → Download backup</b> before closing.</span></div>`;
  const lb=S.lastBackup?Math.floor((Date.now()-new Date(S.lastBackup).getTime())/864e5):null;
  if(!S.profile.demo&&(S.tx.length+S.bills.length)>0&&(lb===null||lb>=S.profile.backupDays))h+=`<div class="banner noprint">💾 <span style="flex:1">${lb===null?"You haven't made a backup yet.":`Last backup was ${lb} days ago.`} A backup file keeps your data safe if you clear your browser or change device.</span><button class="btn sm" data-act="backup">Download backup</button></div>`;
@@ -314,8 +314,13 @@ function payoffDate(mo){const d=new Date();d.setMonth(d.getMonth()+mo);return d.
 function txRow(t){const c=t.type==='income'?{emoji:'💰',name:'Extra income'}:catById(t.catId);
  return `<div class="row"><div class="ico">${esc(c.emoji)}</div><div class="grow"><div class="t">${esc(t.note||c.name)}</div><div class="s">${esc(c.name)} · ${parseD(t.date).toLocaleDateString(undefined,{day:'numeric',month:'short'})}</div></div><div class="amt ${t.type==='income'?'pos':''}">${t.type==='income'?'+':'−'}${fmt(num(t.amount))}</div><button class="iconbtn noprint" data-act="editTx" data-id="${t.id}" aria-label="Edit">✏️</button></div>`}
 
+/* ---------- demo limits ---------- */
+function demoEdit(){if(!DEMO)return true;if(DEMO_EDITS>=DEMO_LIMIT){demoWall();return false}DEMO_EDITS++;if(DEMO_EDITS===DEMO_LIMIT-3)toast(`Demo: ${DEMO_LIMIT-DEMO_EDITS} changes left`);return true}
+function demoWall(){document.querySelectorAll('.toast').forEach(t=>t.remove());clearTimeout(toastT);UI.modal={type:'demowall'};render()}
+function demoBlock(){if(!DEMO)return false;toast('This is part of the full planner. Get it on Etsy to unlock.');return true}
 /* ---------- access (online version) ---------- */
-function unlocked(){try{return localStorage.getItem(KEY+'_ok')===CODE_HASH}catch(e){return false}}
+function unlocked(){return UNLOCKED}
+async function checkUnlock(){try{const c=localStorage.getItem(KEY+'_code');UNLOCKED=!!c&&(await sha(c))===CODE_HASH}catch(e){UNLOCKED=false}}
 async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function lockView(){return `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px"><div class="card" style="max-width:460px;width:100%;padding:26px;text-align:center">
  <div class="logo" style="margin:0 auto 14px;width:56px;height:56px;font-size:28px;border-radius:18px">C</div><h2>Calm Budget Planner</h2><p class="mut">ADHD-friendly budgeting by Hookety</p>
@@ -356,11 +361,12 @@ function modalHTML(){const M=UI.modal;let h='';const t=M.type;const o=M.obj||{};
  if(t==='debt')h=`<h2>${M.edit?'Edit':'Add'} debt</h2>${field('m-name','Name',o.name,'text','maxlength="40" placeholder="e.g. Credit card"')}${field('m-bal','Balance owed now',o.balance,'text','inputmode="decimal"')}${field('m-apr','Interest rate (APR %)',o.apr??0,'text','inputmode="decimal"')}${field('m-min','Monthly payment',o.min,'text','inputmode="decimal"')}`;
  if(t==='debtPay')h=`<h2>Log a payment · ${esc(o.name)}</h2>${field('m-amt','Amount paid','','text','inputmode="decimal" class="amtin" autofocus')}<p class="small mut">This lowers the balance. Your monthly minimum is already counted in safe-to-spend, so this won't be counted twice.</p>`;
  if(t==='confirm')h=`<h2>${M.title}</h2><p>${M.text}</p>`;
+ if(t==='demowall')return `<div class="modalbg"><div class="modal" style="text-align:center"><div style="font-size:44px">🌿</div><h2>You've reached the end of the demo</h2><p class="mut">You've tried ${DEMO_LIMIT} changes. The full Calm Budget Planner saves your budget, works offline, and includes backups, exports and the printable bonus pages.</p><div class="acts" style="justify-content:center"><a class="btn" href="${SHOP_URL}" target="_blank" rel="noopener">Get the full planner on Etsy</a><button class="btn line" data-act="demoexit">Back to start</button></div></div></div>`;
  const del=M.edit&&['tx','bill','income','cat','fund','debt'].includes(t)?`<button class="btn danger" data-act="mdel" style="margin-right:auto">Delete</button>`:'';
  return `<div class="modalbg" data-act="mclose"><form class="modal" role="dialog" aria-modal="true" onsubmit="return false">${h}<div class="acts">${del}<button type="button" class="btn line" data-act="mclose">Cancel</button><button class="btn" data-act="msave" type="submit">${t==='confirm'?(M.ok||'Yes'):'Save'}</button></div></form></div>`}
 function openModal(m){UI.modal=m;render();const a=document.querySelector('.modal [autofocus],.modal input');if(a&&!('ontouchstart' in window))a.focus()}
 const val=id=>document.getElementById(id)?.value??'';
-function modalSave(){const M=UI.modal;if(!M)return;const o=M.obj||{};const t=M.type;
+function modalSave(){const M=UI.modal;if(!M)return;if(M.type!=='confirm'&&!demoEdit())return;const o=M.obj||{};const t=M.type;
  const need=(v,msg)=>{if(!(v>0)){toast(msg);throw 0}};
  try{
  if(t==='tx'){const amount=num(val('m-amt'));need(amount,'Enter an amount above 0');const pick=document.querySelector('#m-cats .chip.on');
@@ -391,7 +397,7 @@ function doRestore(file){const r=new FileReader();r.onload=()=>{try{const j=JSON
 function exportCSV(){const rows=[['Date','Type','Category','Note','Amount']];[...S.tx].sort((a,b)=>a.date.localeCompare(b.date)).forEach(t=>rows.push([t.date,t.type,t.type==='income'?'Extra income':catById(t.catId).name,t.note||'',num(t.amount).toFixed(2)]));
  download(`calm-budget-transactions-${todayStr()}.csv`,rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n'),'text/csv')}
 
-function toast(msg,undo){clearTimeout(toastT);document.querySelectorAll('.toast').forEach(t=>t.remove());const el=document.createElement('div');el.className='toast';el.setAttribute('role','status');
+function toast(msg,undo){if(UI.modal&&UI.modal.type==='demowall')return;clearTimeout(toastT);document.querySelectorAll('.toast').forEach(t=>t.remove());const el=document.createElement('div');el.className='toast';el.setAttribute('role','status');
  el.innerHTML=`<span>${msg}</span>${undo?'<button data-act="undo">Undo</button>':''}`;document.body.appendChild(el);toastT=setTimeout(()=>el.remove(),undo?7000:3200)}
 
 function demoData(){const t=new Date();const y=t.getFullYear(),m=t.getMonth();const d=n=>y+'-'+pad(m+1)+'-'+pad(Math.min(n,dim(y,m)));const c=S.categories;
@@ -413,8 +419,9 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g
  if(a.tagName==='A')e.preventDefault();
  const id=a.dataset.id;const find=(arr)=>JSON.parse(JSON.stringify(arr.find(x=>x.id===id)||{}));
  switch(act){
- case 'unlock':{const c=(val('code')||'').trim().toUpperCase().replace(/\s+/g,'');sha(c).then(h=>{if(h===CODE_HASH){try{localStorage.setItem(KEY+'_ok',h)}catch(e){}render();toast('Unlocked! Welcome 🌿')}else toast('That code doesn\'t match. Check your Start Here PDF.')}).catch(()=>toast('Please open the planner over https.'));break}
- case 'tryDemo':DEMO=true;S=blank();demoData();S.profile.name='Jordan';render();break;
+ case 'unlock':{const c=(val('code')||'').trim().toUpperCase().replace(/\s+/g,'');sha(c).then(h=>{if(h===CODE_HASH){try{localStorage.setItem(KEY+'_code',c);localStorage.removeItem(KEY+'_ok')}catch(e){}UNLOCKED=true;render();toast('Unlocked! Welcome 🌿')}else toast('That code doesn\'t match. Check your Start Here PDF.')}).catch(()=>toast('Please open the planner over https.'));break}
+ case 'demoexit':DEMO=false;DEMO_EDITS=0;UI.modal=null;load();render();break;
+ case 'tryDemo':DEMO=true;DEMO_EDITS=0;S=blank();demoData();S.profile.name='Jordan';render();break;
  case 'addTx':openModal({type:'tx',obj:{type:'expense'}});break;
  case 'addExtra':openModal({type:'tx',obj:{type:'income'}});break;
  case 'editTx':openModal({type:'tx',edit:1,obj:find(S.tx)});break;
@@ -426,15 +433,15 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g
  case 'addDebt':openModal({type:'debt',obj:{}});break;case 'editDebt':openModal({type:'debt',edit:1,obj:find(S.debts)});break;
  case 'debtPay':openModal({type:'debtPay',obj:find(S.debts)});break;
  case 'msave':modalSave();break;case 'mclose':UI.modal=null;render();break;case 'mdel':modalDelete();break;
- case 'paid':{const b=S.bills.find(x=>x.id===id);b.paid=b.paid||{};b.paid[a.dataset.k]=!b.paid[a.dataset.k];save();render();if(b.paid[a.dataset.k])toast(`${esc(b.name)} marked paid ✓`);break}
+ case 'paid':{if(!demoEdit())break;const b=S.bills.find(x=>x.id===id);b.paid=b.paid||{};b.paid[a.dataset.k]=!b.paid[a.dataset.k];save();render();if(b.paid[a.dataset.k])toast(`${esc(b.name)} marked paid ✓`);break}
  case 'mprev':UI.m--;if(UI.m<0){UI.m=11;UI.y--}render();break;case 'mnext':UI.m++;if(UI.m>11){UI.m=0;UI.y++}render();break;
  case 'yprev':UI.y--;render();break;case 'ynext':UI.y++;render();break;
  case 'fcat':UI.cat=a.dataset.v;render();break;case 'order':S.profile.debtOrder=a.dataset.v;save();render();break;
  case 'theme':captureW0();S.profile.theme=a.dataset.v;save();render();break;case 'dark':S.profile.dark=a.dataset.v==='1';save();render();break;
- case 'backup':doBackup();break;case 'exportCSV':exportCSV();break;case 'print':window.print();break;
+ case 'backup':if(demoBlock())break;doBackup();break;case 'exportCSV':if(demoBlock())break;exportCSV();break;case 'print':if(demoBlock())break;window.print();break;
  case 'undo':if(undoBuf){S[undoBuf.arr].splice(undoBuf.i,0,undoBuf.rec);undoBuf=null;save();render();toast('Restored ✓')}break;
- case 'reset':openModal({type:'confirm',title:'Delete all data?',text:'This removes your whole budget from this device. Download a backup first if you might want it later. This cannot be undone.',ok:'Delete everything',onOk:()=>{S=blank();UI.step=0}});break;
- case 'rerun':S.profile.setupDone=false;UI.step=0;save();render();break;
+ case 'reset':if(demoBlock())break;openModal({type:'confirm',title:'Delete all data?',text:'This removes your whole budget from this device. Download a backup first if you might want it later. This cannot be undone.',ok:'Delete everything',onOk:()=>{S=blank();UI.step=0}});break;
+ case 'rerun':if(demoBlock())break;S.profile.setupDone=false;UI.step=0;save();render();break;
  case 'demo':captureW0();demoData();save();render();toast('Example data loaded. Delete it anytime in Settings → Delete all data.');break;
  case 'w1':captureW0();UI.step=1;save();render();break;case 'wback':UI.step=Math.max(0,UI.step-1);render();break;
  case 'w2':case 'w2skip':{if(act==='w2'){const amt=num(val('w-amt'));if(!(amt>0)){toast('Enter your pay amount, or tap Skip');return}const dt=val('w-day')||todayStr();const f=val('w-freq');
@@ -445,10 +452,10 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g
  }});
 function captureW0(){const n=document.getElementById('w-name'),c=document.getElementById('w-cur');if(n)S.profile.name=n.value.trim();if(c)S.profile.currency=c.value}
 document.addEventListener('change',e=>{const s=e.target.dataset.set;if(s){S.profile[s]=s==='backupDays'?+e.target.value:e.target.value.trim?e.target.value.trim():e.target.value;save();render();return}
- if(e.target.dataset.act==='restore'&&e.target.files[0])doRestore(e.target.files[0])});
+ if(e.target.dataset.act==='restore'&&e.target.files[0]){if(demoBlock()){e.target.value='';return}doRestore(e.target.files[0])}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&UI.modal){UI.modal=null;render()}});
 window.addEventListener('storage',e=>{if(e.key===KEY){load();render()}});
-load();render();
+load();(HOSTED?checkUnlock():Promise.resolve()).then(render);
 if(HOSTED&&'serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script>
 </body>
