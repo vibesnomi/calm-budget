@@ -1,0 +1,1 @@
+{"name": "Calm Life Planner", "short_name": "Calm Life", "start_url": "./life.html", "scope": "./", "display": "standalone", "background_color": "#f6f8f5", "theme_color": "#5f8f7b", "icons": [{"src": "life-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "life-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]}
